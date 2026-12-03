@@ -36,7 +36,7 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
 
 export type ProjectSection = "artifact" | "field" | "writing";
 
-export type ProjectStatus = "live" | "in development" | "case study";
+export type ProjectStatus = "live" | "in development" | "case study" | "published";
 
 export type Project = {
   slug: string;
@@ -95,7 +95,6 @@ export const projects: readonly Project[] = [
     highlights: [
       "PythonAnywhere-hosted facilitation tools",
       "Qualitative synthesis pipeline",
-      "Built alongside Listening Tables and American Dialogues",
     ],
   },
   {
@@ -103,9 +102,9 @@ export const projects: readonly Project[] = [
     href: "/toolkit",
     title: "Crossing the Conversational No Man's Land",
     summary:
-      "A digital toolkit for facilitating constructive interactions: eight empirically grounded tools for building connection across difference.",
+      "A digital toolkit for facilitating constructive interactions: eight empirically grounded tools for building connection across difference. A 2026 Global Thought Scholars project.",
     section: "writing",
-    status: "in development",
+    status: "published",
   },
 ];
 

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { Section } from "@/components/Section";
-import { press, writing } from "@/lib/profile";
+import { EntryList } from "@/components/EntryList";
+import { presentations, press, writing } from "@/lib/profile";
 
 export const metadata: Metadata = {
   title: "Media",
@@ -14,7 +15,7 @@ export default function MediaPage() {
     <div className="space-y-20">
       <PageHeader
         eyebrow="Media"
-        title="Press & writing"
+        title="Press, talks & writing"
         lede="Coverage of the dialogue work, and writing that translates research on conversation across difference for the people who practice it."
       />
 
@@ -22,14 +23,29 @@ export default function MediaPage() {
         <ul className="divide-y divide-rule border-y border-rule">
           {press.map((item) => (
             <li key={item.title} className="py-8">
-              <p className="font-serif text-3xl italic">{item.org}</p>
-              <p className="mt-2 text-lg text-ink-muted">
-                {item.href ? <a href={item.href}>{item.title}</a> : item.title}
-                {item.period ? <span className="ml-3 font-mono text-xs">{item.period}</span> : null}
+              <p className="eyebrow">
+                {item.org}
+                {item.period ? <span className="ml-3">{item.period}</span> : null}
               </p>
+              <p className="mt-3 font-serif text-3xl leading-snug">
+                {item.href ? (
+                  <a href={item.href} target="_blank" rel="noopener noreferrer">
+                    {item.title}
+                  </a>
+                ) : (
+                  item.title
+                )}
+              </p>
+              {item.description ? (
+                <p className="mt-2 text-ink-muted">{item.description}</p>
+              ) : null}
             </li>
           ))}
         </ul>
+      </Section>
+
+      <Section id="talks" eyebrow="Talks" title="Presentations">
+        <EntryList entries={presentations} />
       </Section>
 
       <Section id="writing" eyebrow="Writing" title="Selected writing">

@@ -3,12 +3,7 @@ import Link from "next/link";
 import { EntryList } from "@/components/EntryList";
 import { PageHeader } from "@/components/PageHeader";
 import { Section } from "@/components/Section";
-import {
-  researchAffiliations,
-  researchQuestions,
-  toolkitContributors,
-  toolkitTools,
-} from "@/lib/profile";
+import { education, researchAffiliations, researchProjects, researchQuestions, toolkit } from "@/lib/profile";
 import { projectsBySection } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -29,7 +24,7 @@ export default function ResearchPage() {
             Designing for judgment, not just <em>answers</em>
           </>
         }
-        lede="My research asks how informational environments and conversational technologies shape the way people weigh evidence, hold beliefs, and engage those who disagree, and what it would take to design those systems around human judgment rather than in place of it."
+        lede={`${education.degree.split(";")[0]}, Columbia University. My research asks how informational environments and conversational technologies shape the way people weigh evidence, hold beliefs, and engage those who disagree, and what it would take to design those systems around human judgment rather than in place of it.`}
       />
 
       <Section id="questions" eyebrow="Questions" title="What the work is trying to find out">
@@ -69,39 +64,40 @@ export default function ResearchPage() {
         <EntryList entries={researchAffiliations} />
       </Section>
 
+      <Section id="projects" eyebrow="Projects" title="Selected research projects">
+        <EntryList entries={researchProjects} />
+      </Section>
+
       <Section
         id="toolkit"
         eyebrow="Translation"
-        title="Crossing the Conversational No Man's Land"
-        lede="A digital toolkit for facilitating constructive interactions: eight empirically grounded tools that bring academic literature into conversation with practitioners who design spaces for dialogue, reconciliation, and teamwork."
+        title={toolkit.title}
+        lede={`${toolkit.summary} ${toolkit.context}`}
       >
-        <div className="grid gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div>
-            <p className="eyebrow">From the toolkit</p>
-            <ol className="mt-4 space-y-2">
-              {toolkitTools.map((tool, i) => (
-                <li key={tool} className="flex gap-3">
-                  <span className="font-mono text-xs text-ink-faint">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span>{tool}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-6 text-sm">
-              <Link href="/toolkit">Read the toolkit →</Link>
-            </p>
-          </div>
+        <div className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <ol className="border-t border-rule">
+            {toolkit.tools.map((tool, i) => (
+              <li key={tool.path} className="flex gap-4 border-b border-rule py-2.5">
+                <span className="pt-1 font-mono text-xs text-ink-faint">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span>{tool.name}</span>
+              </li>
+            ))}
+          </ol>
           <div>
             <p className="eyebrow">Contributing voices</p>
             <ul className="mt-4 space-y-3">
-              {toolkitContributors.map((c) => (
+              {toolkit.contributors.map((c) => (
                 <li key={c.name} className="text-sm leading-snug">
                   <span className="text-ink">{c.name}</span>
                   <span className="block text-ink-muted">{c.role}</span>
                 </li>
               ))}
             </ul>
+            <p className="mt-6 text-sm">
+              <Link href="/toolkit">About the toolkit →</Link>
+            </p>
           </div>
         </div>
       </Section>
