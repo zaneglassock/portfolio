@@ -80,7 +80,7 @@ export const projects: readonly Project[] = [
       "A friction-first sensemaking tool: articulate the strongest version of a view you disagree with before responding.",
     section: "prototype",
     labs: ["cyborg-psychology", "ccc"],
-    status: "planned",
+    status: "live",
   },
   {
     slug: "framing",
