@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type {
   SteelmanErrorBody,
+  SteelmanErrorReason,
   SteelmanMode,
   SteelmanResult,
   SteelmanSuccessBody,
 } from "@/lib/steelman";
 import { steelmanExamples, type SteelmanExample } from "@/lib/steelman-examples";
 import { ClaimComposer } from "./ClaimComposer";
+import { ErrorNotice } from "./ErrorNotice";
 import { ExamplePills } from "./ExamplePills";
 import { ModeSwitch } from "./ModeSwitch";
 import { SteelmanReport } from "./SteelmanReport";
@@ -23,7 +25,24 @@ type LiveRun = {
 type Status =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "error"; message: string; fields: Record<string, string> };
+  | {
+      kind: "error";
+      message: string;
+      fields: Record<string, string>;
+      httpStatus?: number;
+      code?: string;
+      reason?: SteelmanErrorReason;
+    };
+
+function isErrorBody(value: unknown): value is SteelmanErrorBody {
+  if (typeof value !== "object" || value === null || !("error" in value)) return false;
+  const error = (value as { error: unknown }).error;
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    typeof (error as { message?: unknown }).message === "string"
+  );
+}
 
 export function SteelmanLab() {
   const [mode, setMode] = useState<SteelmanMode>("friction");
@@ -64,12 +83,25 @@ export function SteelmanLab() {
       const data: unknown = await res.json().catch(() => null);
 
       if (!res.ok) {
-        const body = data as SteelmanErrorBody | null;
-        setStatus({
-          kind: "error",
-          message: body?.error?.message ?? `Request failed (${res.status}).`,
-          fields: body?.error?.fields ?? {},
-        });
+        if (isErrorBody(data)) {
+          setStatus({
+            kind: "error",
+            message: data.error.message,
+            fields: data.error.fields ?? {},
+            httpStatus: res.status,
+            code: data.error.code,
+            reason: data.error.reason,
+          });
+        } else {
+          // Non-JSON failure, e.g. a hosting-platform timeout page.
+          setStatus({
+            kind: "error",
+            message: "The server returned an unexpected response.",
+            fields: {},
+            httpStatus: res.status,
+            reason: { detail: res.statusText || undefined },
+          });
+        }
         return;
       }
 
@@ -89,8 +121,12 @@ export function SteelmanLab() {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setStatus({
         kind: "error",
-        message: "Couldn't reach the engine. Check your connection and try again.",
+        message: "Couldn't reach the server. Check your connection and try again.",
         fields: {},
+        reason: {
+          type: "network_error",
+          detail: error instanceof Error ? error.message : undefined,
+        },
       });
     }
   }
@@ -144,9 +180,12 @@ export function SteelmanLab() {
           />
           <div aria-live="polite" className="mt-6">
             {status.kind === "error" ? (
-              <p className="rounded-md border border-caution/30 bg-caution/5 px-4 py-3 text-sm text-caution">
-                {status.message}
-              </p>
+              <ErrorNotice
+                message={status.message}
+                httpStatus={status.httpStatus}
+                code={status.code}
+                reason={status.reason}
+              />
             ) : null}
           </div>
         </section>

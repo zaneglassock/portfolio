@@ -5,6 +5,7 @@ import {
   steelmanModelOutputSchema,
   steelmanRequestSchema,
   type SteelmanErrorBody,
+  type SteelmanErrorReason,
   type SteelmanRequest,
   type SteelmanResult,
   type SteelmanSuccessBody,
@@ -31,10 +32,70 @@ const rateLimit = createRateLimiter({
 });
 
 let client: Anthropic | null = null;
+let clientKey: string | null = null;
+
+/**
+ * Reads the key at request time (never at module load, so build-time
+ * prerendering can't capture it), trims stray whitespace/newlines that often
+ * sneak in from dashboard copy-paste, and rebuilds the client if it rotates.
+ */
 function getClient(): Anthropic | null {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
-  client ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1 });
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!client || clientKey !== apiKey) {
+    client = new Anthropic({ apiKey, maxRetries: 1 });
+    clientKey = apiKey;
+  }
   return client;
+}
+
+/** Maps an Anthropic SDK error to a visitor-facing status, message, and reason. */
+function describeUpstreamError(error: InstanceType<typeof Anthropic.APIError>): {
+  status: number;
+  message: string;
+  reason: SteelmanErrorReason;
+} {
+  const reason: SteelmanErrorReason = {
+    upstreamStatus: error.status ?? undefined,
+    type: error.type ?? undefined,
+    errorCode: error.errorCode ?? undefined,
+    detail: error.apiMessage ?? undefined,
+    requestId: error.requestID ?? undefined,
+  };
+
+  if (error instanceof Anthropic.APIConnectionTimeoutError) {
+    return { status: 504, message: "The engine took too long to respond. Try again.", reason: { ...reason, type: "timeout" } };
+  }
+  if (error instanceof Anthropic.APIConnectionError) {
+    return {
+      status: 502,
+      message: "The server couldn't reach the Anthropic API.",
+      reason: { ...reason, type: "connection_error", detail: error.message },
+    };
+  }
+
+  switch (error.type) {
+    case "authentication_error":
+      return { status: 502, message: "The server's Anthropic API key was rejected.", reason };
+    case "permission_error":
+      return { status: 502, message: "The server's API key isn't permitted to use this model.", reason };
+    case "not_found_error":
+      return { status: 502, message: `The model "${MODEL}" wasn't found for this API key.`, reason };
+    case "billing_error":
+      return { status: 502, message: "The lab's API account has a billing problem.", reason };
+    case "rate_limit_error":
+      return { status: 429, message: "The engine is rate limited upstream. Try again in a minute.", reason };
+    case "overloaded_error":
+      return { status: 503, message: "The engine is temporarily overloaded. Try again shortly.", reason };
+    case "invalid_request_error":
+      return { status: 502, message: "The engine rejected the request.", reason };
+    default:
+      return {
+        status: 502,
+        message: `The engine returned an error${error.status ? ` (HTTP ${error.status})` : ""}.`,
+        reason,
+      };
+  }
 }
 
 const SYSTEM_PROMPT = `You are the reconstruction engine inside a research instrument about perspective-taking. A person states a claim they hold. Your job is to build the strongest, most coherent case AGAINST that claim — the version a thoughtful, well-informed opponent would actually endorse — so the person can test their own position against it.
@@ -63,11 +124,44 @@ function buildUserMessage({ claim, userAttempt, mode }: SteelmanRequest): string
   return parts.join("\n\n");
 }
 
+const EXPOSE_ERROR_DETAIL = process.env.NODE_ENV === "development";
+
+/** Clean, configuration-free copy shown in production for server-side failures. */
+const PRODUCTION_FALLBACK: Partial<Record<SteelmanErrorBody["error"]["code"], string>> = {
+  unconfigured:
+    "The live engine is offline right now. The worked examples above show the full loop without a live call.",
+  upstream_error:
+    "The live engine is temporarily unavailable. The worked examples above still show the full loop.",
+  internal_error: "Something went wrong on our side. Please try again shortly.",
+};
+
+/**
+ * In production, strip diagnostic detail before it leaves the server: visitors
+ * see a clean message plus the error category and request ID (the HTTP status
+ * travels on the response itself). Full upstream detail is logged server-side
+ * and returned only under `next dev`.
+ */
+function redactForProduction(error: SteelmanErrorBody["error"]): SteelmanErrorBody["error"] {
+  if (EXPOSE_ERROR_DETAIL) return error;
+  return {
+    ...error,
+    message: PRODUCTION_FALLBACK[error.code] ?? error.message,
+    reason: error.reason
+      ? {
+          type: error.reason.type,
+          stopReason: error.reason.stopReason,
+          requestId: error.reason.requestId,
+        }
+      : undefined,
+  };
+}
+
 function errorResponse(
   status: number,
-  error: SteelmanErrorBody["error"],
+  rawError: SteelmanErrorBody["error"],
   headers?: Record<string, string>,
 ): Response {
+  const error = redactForProduction(rawError);
   return Response.json({ error } satisfies SteelmanErrorBody, {
     status,
     headers: { "Cache-Control": "no-store", ...headers },
@@ -133,6 +227,7 @@ export async function POST(request: Request): Promise<Response> {
       code: "unconfigured",
       message:
         "The live engine is offline right now. The worked examples above show the full loop without a live call.",
+      reason: { type: "missing_api_key", detail: "ANTHROPIC_API_KEY is not set on the server." },
     });
   }
 
@@ -147,6 +242,10 @@ export async function POST(request: Request): Promise<Response> {
           limit.scope === "global"
             ? "The lab has reached its daily budget of live runs. The worked examples remain available."
             : `You've reached the limit for live runs. Try again in about ${Math.ceil(limit.retryAfterSeconds / 60)} minute(s).`,
+        reason: {
+          type: limit.scope === "global" ? "daily_budget_exhausted" : "visitor_rate_limit",
+          detail: `Retry after ${limit.retryAfterSeconds}s.`,
+        },
       },
       { "Retry-After": String(limit.retryAfterSeconds) },
     );
@@ -174,6 +273,13 @@ export async function POST(request: Request): Promise<Response> {
         code: "declined",
         message:
           "The engine declined to reconstruct an opposing case for this claim. Try rephrasing it as a contestable position.",
+        reason: {
+          stopReason: "refusal",
+          detail: response.stop_details?.category
+            ? `Safety classifier category: ${response.stop_details.category}`
+            : undefined,
+          requestId: response.id,
+        },
       });
     }
 
@@ -182,9 +288,19 @@ export async function POST(request: Request): Promise<Response> {
         stop_reason: response.stop_reason,
         usage: response.usage,
       });
+      const truncated = response.stop_reason === "max_tokens";
       return errorResponse(502, {
         code: "upstream_error",
-        message: "The engine's response was cut short. Try a more focused claim.",
+        message: truncated
+          ? "The engine's response was cut short. Try a more focused claim."
+          : "The engine's response didn't match the expected structure.",
+        reason: {
+          stopReason: response.stop_reason ?? undefined,
+          detail: truncated
+            ? `Output hit the ${MAX_TOKENS}-token cap before the JSON was complete.`
+            : "Structured output could not be parsed.",
+          requestId: response.id,
+        },
       });
     }
 
@@ -194,23 +310,29 @@ export async function POST(request: Request): Promise<Response> {
     };
     return Response.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) {
-      return errorResponse(429, {
-        code: "rate_limited",
-        message: "The engine is busy right now. Please try again in a minute.",
+    if (error instanceof Anthropic.APIError) {
+      const { status, message, reason } = describeUpstreamError(error);
+      console.error("[steelman] Anthropic API error", reason);
+      return errorResponse(status, {
+        code: status === 429 ? "rate_limited" : "upstream_error",
+        message,
+        reason,
       });
     }
-    if (error instanceof Anthropic.APIError) {
-      console.error("[steelman] Anthropic API error", error.status, error.message);
+    if (error instanceof Anthropic.AnthropicError) {
+      // SDK-side failures that aren't HTTP errors, e.g. unparseable structured output.
+      console.error("[steelman] Anthropic SDK error", error.message);
       return errorResponse(502, {
         code: "upstream_error",
-        message: "The engine is temporarily unavailable. The worked examples still show the full loop.",
+        message: "The engine's response couldn't be read.",
+        reason: { type: error.name, detail: error.message },
       });
     }
     console.error("[steelman] unexpected error", error);
     return errorResponse(500, {
       code: "internal_error",
       message: "Something went wrong on our side.",
+      reason: { type: error instanceof Error ? error.name : "unknown" },
     });
   }
 }

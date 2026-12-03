@@ -86,6 +86,20 @@ export type SteelmanResult = z.infer<typeof steelmanModelOutputSchema>;
 export type CoreAssumption = SteelmanResult["coreAssumptions"][number];
 export type AttemptAssessment = NonNullable<SteelmanResult["attemptAssessment"]>;
 
+/**
+ * Diagnostic detail about why a request failed, safe to show visitors:
+ * upstream status/type/code and the API's own message, never credentials.
+ */
+export type SteelmanErrorReason = {
+  upstreamStatus?: number;
+  /** Anthropic error type (e.g. "authentication_error") or local category. */
+  type?: string;
+  errorCode?: string;
+  stopReason?: string;
+  detail?: string;
+  requestId?: string;
+};
+
 /** Body of every non-2xx JSON response from /api/steelman. */
 export type SteelmanErrorBody = {
   error: {
@@ -98,6 +112,7 @@ export type SteelmanErrorBody = {
       | "internal_error";
     message: string;
     fields?: Record<string, string>;
+    reason?: SteelmanErrorReason;
   };
 };
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navItems } from "@/lib/site";
+import { isNavItemActive, navItems } from "@/lib/site";
 
 export function NavLinks() {
   const pathname = usePathname();
@@ -11,8 +11,7 @@ export function NavLinks() {
     <nav aria-label="Primary">
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {navItems.map((item) => {
-          const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active = isNavItemActive(item, pathname);
           return (
             <li key={item.href}>
               <Link

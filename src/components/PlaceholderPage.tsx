@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Project } from "@/lib/site";
-import { LabTag } from "./LabTag";
 
 type PlaceholderPageProps = {
   project: Project;
@@ -15,11 +14,11 @@ export function PlaceholderPage({ project, plannedFeatures }: PlaceholderPagePro
       <p className="mt-6 text-xl leading-relaxed text-ink-muted">
         {project.summary}
       </p>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {project.labs.map((lab) => (
-          <LabTag key={lab} lab={lab} />
-        ))}
-      </div>
+      {project.question ? (
+        <p className="mt-6 max-w-[60ch] border-l border-rule-strong pl-5 font-serif text-lg italic leading-relaxed text-ink-muted">
+          {project.question}
+        </p>
+      ) : null}
 
       <section aria-labelledby="planned-heading" className="mt-14 border-t border-rule pt-8">
         <h2 id="planned-heading" className="text-2xl">
@@ -37,8 +36,8 @@ export function PlaceholderPage({ project, plannedFeatures }: PlaceholderPagePro
 
       <p className="mt-14 rounded-md border border-dashed border-rule-strong bg-surface px-5 py-4 text-sm text-ink-muted">
         This prototype is under construction.{" "}
-        <Link href="/" className="text-ink">
-          Back to the index
+        <Link href="/projects" className="text-ink">
+          Back to projects
         </Link>
         .
       </p>

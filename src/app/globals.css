@@ -67,3 +67,20 @@
 @utility eyebrow {
   @apply font-mono text-xs tracking-[0.12em] text-ink-faint uppercase;
 }
+
+/* Print: clean paper output (used by /cv). */
+@media print {
+  @page {
+    margin: 0.6in 0.7in;
+  }
+
+  body {
+    background: white;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}

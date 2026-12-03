@@ -2,7 +2,8 @@
 
 ## Project Purpose & Routes
 Personal portfolio and interactive sociotechnical research prototypes for MIT Media Arts & Sciences (CCC, Cyborg Psychology, Viral Communications):
-- `/` — Minimalist portfolio index, thesis, group filter tags, 60s video embeds, and project cards.
+- `/` — Editorial personal homepage: intellectual portrait, selected interactive artifacts, field & civic work, press & writing.
+- `/projects`, `/research`, `/media`, `/cv` — Top-level pages (global nav). `/cv` is print-friendly. Biographical facts live in `src/lib/profile.ts`: only add facts Zane has supplied, never invented detail.
 - `/steelman` — Friction-first Steelman & sensemaking lab (`/api/steelman` + pre-cached examples).
 - `/framing` — Epistemic framing simulator (`/api/framing` + pre-cached examples).
 - `/pacing` — Agentic message-pacing simulation (client-side interactive model ported from `c_agent_lab` in `/reference`).

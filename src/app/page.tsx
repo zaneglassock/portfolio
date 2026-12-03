@@ -1,90 +1,148 @@
 import Link from "next/link";
-import { LabTag } from "@/components/LabTag";
 import { ProjectCard } from "@/components/ProjectCard";
 import { Section } from "@/components/Section";
-import { getProject, labs, projectsBySection } from "@/lib/site";
+import { civicWork, press, writing } from "@/lib/profile";
+import { getProject, projectsBySection } from "@/lib/site";
 
 export default function Home() {
-  const prototypes = projectsBySection("prototype");
-  const fieldWork = projectsBySection("field");
-  const toolkit = getProject("toolkit");
+  const steelman = getProject("steelman");
+  const upcoming = projectsBySection("artifact").filter((p) => p.status !== "live");
+  const fieldTools = getProject("field-tools");
 
   return (
     <div className="space-y-24">
-      {/* Thesis */}
-      <header className="max-w-4xl">
-        <p className="eyebrow">Thesis</p>
-        <h1 className="mt-4 text-4xl leading-[1.15] sm:text-5xl lg:text-6xl">
-          Placeholder thesis: conversational systems should add{" "}
-          <em>productive friction</em> to how people reason together, not
-          remove it.
-        </h1>
-        <p className="mt-8 max-w-[60ch] text-lg leading-relaxed text-ink-muted">
-          Placeholder: two or three sentences on the through-line connecting
-          field dialogue work, interactive prototypes, and the questions they
-          raise for human–AI sensemaking.
-        </p>
+      {/* Portrait */}
+      <header className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
+        <div>
+          <p className="eyebrow">Cognitive Science · Columbia University</p>
+          <h1 className="mt-5 text-4xl leading-[1.12] sm:text-5xl lg:text-[3.4rem]">
+            How do the environments we reason in, and the machines we increasingly reason{" "}
+            <em>with</em>, shape what we come to believe?
+          </h1>
+          <div className="mt-8 max-w-[62ch] space-y-5 text-lg leading-relaxed text-ink-muted">
+            <p>
+              I&apos;m Zane Glassock, an undergraduate in Cognitive Science at Columbia
+              University (Class of 2027). I study how informational environments and
+              conversational technologies shape human judgment, epistemic humility, and civic
+              discourse, and how to design them so they make us better at disagreeing rather
+              than more certain we are right.
+            </p>
+            <p>
+              That question runs through work in the lab and in the room: building interactive
+              research instruments, co-founding American Dialogues, and facilitating
+              conversation across difference.
+            </p>
+          </div>
+        </div>
+
+        <aside aria-label="Affiliations" className="self-end border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <p className="eyebrow">At Columbia</p>
+          <ul className="mt-4 space-y-3 text-[0.95rem] leading-snug">
+            <li>
+              Public neuroscience translation
+              <span className="block text-sm text-ink-muted">Zuckerman Institute</span>
+            </li>
+            <li>Undergraduate Committee on Global Thought</li>
+            <li>Trust Collaboratory</li>
+            <li>Listening Tables</li>
+          </ul>
+          <p className="eyebrow mt-8">Co-founder</p>
+          <p className="mt-3 text-[0.95rem]">American Dialogues</p>
+        </aside>
       </header>
 
-      {/* Lab routing */}
+      {/* Interactive artifacts */}
       <Section
-        id="labs"
-        eyebrow="Research fit"
-        title="Three lenses on the same question"
+        id="artifacts"
+        eyebrow="Selected interactive artifacts"
+        title="Instruments you can push on"
+        lede="Each prototype is an empirical probe: a small, inspectable tool that makes a testable claim about how conversational systems should behave."
       >
-        <ul className="grid gap-10 sm:grid-cols-3">
-          {labs.map((lab) => (
-            <li key={lab.id}>
-              <LabTag lab={lab.id} />
-              <p className="mt-4 leading-relaxed text-ink-muted">{lab.summary}</p>
+        <article className="group relative grid gap-8 rounded-md border border-rule-strong bg-surface p-8 transition-colors hover:border-ink sm:p-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div>
+            <p className="eyebrow flex items-center gap-2">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+              Live now
+            </p>
+            <h3 className="mt-3 text-3xl sm:text-4xl">
+              <Link
+                href={steelman.href}
+                className="no-underline after:absolute after:inset-0 after:content-['']"
+              >
+                {steelman.title}
+              </Link>
+            </h3>
+            <p className="mt-4 max-w-[55ch] text-lg leading-relaxed text-ink-muted">
+              {steelman.summary}
+            </p>
+          </div>
+          <div className="flex flex-col justify-between gap-6 border-t border-rule pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <p className="font-serif text-xl leading-snug italic text-ink">{steelman.question}</p>
+            <span className="text-sm text-ink-muted group-hover:text-ink">Open the lab →</span>
+          </div>
+        </article>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          {upcoming.map((project) => (
+            <ProjectCard key={project.slug} project={project} />
+          ))}
+        </div>
+      </Section>
+
+      {/* Field & civic */}
+      <Section
+        id="field"
+        eyebrow="Selected field & civic architecture"
+        title="Built for real conversations"
+        lede="Dialogue programs and the tools built to run them, where the questions behind the prototypes first surfaced."
+      >
+        <div className="grid gap-6 md:grid-cols-3">
+          {civicWork.map((entry) => (
+            <article key={entry.title} className="flex flex-col rounded-md border border-rule p-6">
+              <p className="eyebrow">{entry.org ?? "Dialogue program"}</p>
+              <h3 className="mt-3 text-2xl">{entry.title}</h3>
+              {entry.description ? (
+                <p className="mt-3 leading-relaxed text-ink-muted">{entry.description}</p>
+              ) : null}
+            </article>
+          ))}
+          <ProjectCard project={fieldTools} />
+        </div>
+      </Section>
+
+      {/* Press & writing */}
+      <Section id="press" eyebrow="Selected press & writing" title="In print">
+        <ul className="divide-y divide-rule border-y border-rule">
+          {press.map((item) => (
+            <li key={item.title} className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <p className="eyebrow sm:pt-1.5">Press</p>
+              <p className="font-serif text-2xl">
+                <span className="italic">{item.org}</span>
+                <span className="text-ink-muted"> — {item.title}</span>
+              </p>
+            </li>
+          ))}
+          {writing.map((item) => (
+            <li key={item.title} className="grid gap-2 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8">
+              <p className="eyebrow sm:pt-1.5">{item.org}</p>
+              <div>
+                <p className="font-serif text-2xl">
+                  {item.href ? <Link href={item.href}>{item.title}</Link> : item.title}
+                </p>
+                {item.description ? (
+                  <p className="mt-2 max-w-[65ch] leading-relaxed text-ink-muted">
+                    {item.description}
+                  </p>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
-      </Section>
-
-      {/* Interactive prototypes */}
-      <Section
-        id="prototypes"
-        eyebrow="Interactive prototypes"
-        title="Working models you can push on"
-        lede="Small, inspectable tools that make an argument about how dialogue systems should behave."
-      >
-        {/* TODO: 60s video embeds per prototype. */}
-        <div className="grid gap-6 md:grid-cols-3">
-          {prototypes.map((project) => (
-            <ProjectCard key={project.slug} project={project} />
-          ))}
-        </div>
-      </Section>
-
-      {/* Field testbeds */}
-      <Section
-        id="field"
-        eyebrow="Field testbeds"
-        title="Built for real conversations"
-        lede="Tools and pipelines deployed with community dialogue programs, written up as engineering case studies."
-      >
-        <div className="grid gap-6 md:grid-cols-2">
-          {fieldWork.map((project) => (
-            <ProjectCard key={project.slug} project={project} />
-          ))}
-        </div>
-      </Section>
-
-      {/* Toolkit feature */}
-      <Section id="toolkit" eyebrow="Publication" title={toolkit.title}>
-        <div className="grid gap-8 rounded-md border border-rule bg-surface p-8 sm:grid-cols-[2fr_1fr] sm:p-10">
-          <p className="text-lg leading-relaxed text-ink-muted">
-            {toolkit.summary}
-          </p>
-          <div className="flex flex-col gap-3 text-sm sm:items-end sm:justify-end">
-            <Link href={toolkit.href} className="text-ink">
-              Read the web edition →
-            </Link>
-            {/* TODO: link the PDF once it's in /public. */}
-            <span className="text-ink-faint">PDF coming soon</span>
-          </div>
-        </div>
+        <p className="mt-6 text-sm">
+          <Link href="/media" className="text-ink-muted">
+            All press and media →
+          </Link>
+        </p>
       </Section>
     </div>
   );

@@ -1,64 +1,42 @@
 /**
- * Single source of truth for site identity, navigation, labs, and projects.
- * The header, landing page, and route metadata all render from here.
+ * Single source of truth for site identity, navigation, and projects.
+ * Biographical content (roles, press, writing) lives in `profile.ts`.
  */
 
 export const siteConfig = {
   name: "Zane Glassock",
   url: "https://zaneglassock.com",
   description:
-    "Sociotechnical research prototypes on dialogue, epistemic friction, and the design of conversational systems.",
+    "Zane Glassock studies how informational environments and conversational technologies shape human judgment, epistemic humility, and civic discourse.",
 } as const;
 
 export type NavItem = {
   href: string;
   label: string;
+  /** Extra path prefixes that should mark this item as active. */
+  match?: readonly string[];
 };
 
 export const navItems: readonly NavItem[] = [
-  { href: "/steelman", label: "Steelman" },
-  { href: "/framing", label: "Framing" },
-  { href: "/pacing", label: "Pacing" },
-  { href: "/field-tools", label: "Field tools" },
-  { href: "/toolkit", label: "Toolkit" },
+  {
+    href: "/projects",
+    label: "Projects",
+    match: ["/steelman", "/framing", "/pacing", "/field-tools"],
+  },
+  { href: "/research", label: "Research", match: ["/toolkit"] },
+  { href: "/media", label: "Media" },
+  { href: "/cv", label: "CV" },
 ];
 
-export type LabId = "ccc" | "cyborg-psychology" | "viral-communications";
+export function isNavItemActive(item: NavItem, pathname: string): boolean {
+  return [item.href, ...(item.match ?? [])].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
-export type Lab = {
-  id: LabId;
-  name: string;
-  summary: string;
-};
+export type ProjectSection = "artifact" | "field" | "writing";
 
-export const labs: readonly Lab[] = [
-  {
-    id: "ccc",
-    name: "CCC",
-    summary:
-      "Placeholder: how this work extends listening infrastructure and facilitated dialogue at scale.",
-  },
-  {
-    id: "cyborg-psychology",
-    name: "Cyborg Psychology",
-    summary:
-      "Placeholder: how AI interlocutors can add productive friction to human reasoning rather than replace it.",
-  },
-  {
-    id: "viral-communications",
-    name: "Viral Communications",
-    summary:
-      "Placeholder: how message timing and framing shape what spreads, and what gets heard.",
-  },
-];
-
-export const labById: Record<LabId, Lab> = Object.fromEntries(
-  labs.map((lab) => [lab.id, lab]),
-) as Record<LabId, Lab>;
-
-export type ProjectSection = "prototype" | "field" | "toolkit";
-
-export type ProjectStatus = "planned" | "in progress" | "live";
+export type ProjectStatus = "live" | "in development" | "case study";
 
 export type Project = {
   slug: string;
@@ -66,8 +44,9 @@ export type Project = {
   title: string;
   summary: string;
   section: ProjectSection;
-  labs: readonly LabId[];
   status: ProjectStatus;
+  /** The empirical question the artifact is built to probe. */
+  question?: string;
   highlights?: readonly string[];
 };
 
@@ -77,45 +56,46 @@ export const projects: readonly Project[] = [
     href: "/steelman",
     title: "Steelman Lab",
     summary:
-      "A friction-first sensemaking tool: articulate the strongest version of a view you disagree with before responding.",
-    section: "prototype",
-    labs: ["cyborg-psychology", "ccc"],
+      "A friction-first sensemaking instrument: draft the strongest case against your own claim before an AI shows you its version, then name what would change your mind.",
+    section: "artifact",
     status: "live",
+    question:
+      "Does withholding a fluent AI reconstruction until people attempt their own build perspective-taking, rather than outsourcing it?",
   },
   {
     slug: "framing",
     href: "/framing",
     title: "Epistemic Framing Simulator",
     summary:
-      "See how the same claim lands under different epistemic frames, and what each frame makes easier or harder to hear.",
-    section: "prototype",
-    labs: ["cyborg-psychology", "viral-communications"],
-    status: "planned",
+      "The same claim rendered under different epistemic frames, to see what each frame makes easier or harder to hear.",
+    section: "artifact",
+    status: "in development",
+    question:
+      "How much of a claim's persuasive force comes from its framing of certainty rather than its content?",
   },
   {
     slug: "pacing",
     href: "/pacing",
     title: "Agentic Message Pacing",
     summary:
-      "An interactive model of how agent message timing affects attention, uptake, and conversational turn-taking.",
-    section: "prototype",
-    labs: ["viral-communications"],
-    status: "planned",
+      "An interactive model of how the timing of an AI agent's messages shapes attention, uptake, and conversational turn-taking.",
+    section: "artifact",
+    status: "in development",
+    question:
+      "When an agent slows down, does the human on the other side think more, or simply disengage?",
   },
   {
     slug: "field-tools",
     href: "/field-tools",
-    title: "Field Testbeds",
+    title: "Dialogue Facilitation Tools",
     summary:
-      "Engineering case studies from tools built for and deployed in real community dialogue programs.",
+      "Lightweight web tools and a qualitative synthesis pipeline built for live dialogue programs, written up as engineering case studies.",
     section: "field",
-    labs: ["ccc"],
-    status: "in progress",
+    status: "case study",
     highlights: [
-      "American Dialogues",
-      "Listening Tables",
-      "PythonAnywhere dialogue tools",
+      "PythonAnywhere-hosted facilitation tools",
       "Qualitative synthesis pipeline",
+      "Built alongside Listening Tables and American Dialogues",
     ],
   },
   {
@@ -123,10 +103,9 @@ export const projects: readonly Project[] = [
     href: "/toolkit",
     title: "Crossing the Conversational No Man's Land",
     summary:
-      "A practical toolkit for conversations across deep difference: web edition and downloadable PDF.",
-    section: "toolkit",
-    labs: ["ccc"],
-    status: "in progress",
+      "A digital toolkit for facilitating constructive interactions: eight empirically grounded tools for building connection across difference.",
+    section: "writing",
+    status: "in development",
   },
 ];
 
