@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +10,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // Holding page: every other address goes to the front page until the new site launches.
+  async redirects() {
+    return [{ source: "/:path((?!_next|favicon\\.ico).+)", destination: "/", permanent: false }];
   },
 };
 
