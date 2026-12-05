@@ -438,19 +438,11 @@ function CueLine({ s, id }: { s: Stranger; id?: string }) {
   );
 }
 
-/** A person, offered as all you know of them yet: a like, and when it came. */
-function LikeButton({ s, onClick }: { s: Stranger; onClick: () => void }) {
+/** A person, offered as all you know of them yet: a name. */
+function NameButton({ s, onClick }: { s: Stranger; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={`Meet the person whose like came at ${s.likeTime}`}
-      className="group flex flex-col items-center gap-1 border border-ink px-4 py-3 hover:bg-ink hover:text-paper"
-    >
-      <span className="text-2xl text-[#d62828] group-hover:text-paper" aria-hidden="true">
-        ♥
-      </span>
-      <span>A like at {s.likeTime}</span>
+    <button type="button" onClick={onClick} className="border border-ink px-4 py-3 text-lg hover:bg-ink hover:text-paper">
+      {s.name}
     </button>
   );
 }
@@ -550,10 +542,10 @@ export function Subway() {
           </span>
         </label>
         <fieldset className="space-y-3">
-          <legend className="text-lg">Each of them liked your photo. Choose one to meet; you can meet the others after.</legend>
+          <legend className="text-lg">Who would you like to meet first? You can meet the others after.</legend>
           <div className="grid gap-3 sm:grid-cols-3">
             {strangers.map((st, i) => (
-              <LikeButton key={st.name} s={st} onClick={() => meet(i)} />
+              <NameButton key={st.name} s={st} onClick={() => meet(i)} />
             ))}
           </div>
         </fieldset>
@@ -668,7 +660,7 @@ export function Subway() {
         <div className="space-y-3">
           {met.length < strangers.length ? <p className="text-lg">Meet someone else, or finish here.</p> : null}
           <div className="grid gap-3 sm:grid-cols-4">
-            {strangers.map((st, i) => (met.includes(i) ? null : <LikeButton key={st.name} s={st} onClick={() => meet(i)} />))}
+            {strangers.map((st, i) => (met.includes(i) ? null : <NameButton key={st.name} s={st} onClick={() => meet(i)} />))}
             <button type="button" onClick={() => setPhase("end")} className="border border-ink px-6 py-3 hover:bg-ink hover:text-paper">
               Finish
             </button>

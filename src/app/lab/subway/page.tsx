@@ -42,8 +42,8 @@ export default function SubwayPage() {
         </Part>
         <Part title="How it works">
           <p>
-            There are three people, offered only as three likes; you choose whom
-            to meet, and how many. Each is met through a like, a profile, a
+            There are three people, offered only as three names; you choose
+            whom to meet first, and how many. Each is met through a like, a profile, a
             message, a call, a video call and the train. After each one you
             place your guess on a square, from low to bright and from calm to
             tense, and pick the cue you went by. Then you see how they really
