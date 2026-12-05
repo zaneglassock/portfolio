@@ -1,71 +1,93 @@
 @import "tailwindcss";
 
-/* Palette: warm paper, stone surfaces, crisp ink, one muted accent. */
+/*
+ * Design system: a plain academic page. White paper, black ink, grey hairline
+ * rules, classic blue links. Typography and whitespace do the work; no
+ * decorative cards, shadows, pills, or animation.
+ */
 @theme {
-  --color-paper: #faf8f4;
-  --color-surface: #f3f0ea;
-  --color-surface-strong: #ebe6dd;
-  --color-rule: #e4dfd6;
-  --color-rule-strong: #cfc8bc;
-  --color-ink: #1c1b19;
-  --color-ink-muted: #5e5a53;
-  --color-ink-faint: #8a847a;
-  --color-accent: #3f5b4a;
-  --color-caution: #8a3b2e;
+  --color-paper: #ffffff;
+  --color-surface: #f2f2f2;
+  --color-rule: #dddddd;
+  --color-rule-strong: #999999;
+  --color-ink: #111111;
+  --color-ink-muted: #444444;
+  --color-ink-faint: #666666;
+  /* Link blue, and visited purple. */
+  --color-accent: #1a0dab;
+  --color-visited: #551a8b;
+  --color-caution: #b00020;
 }
 
 /* Font families come from next/font CSS variables set on <html>. */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* The system Times, as on early academic home pages. "sans" and "display" are aliases. */
+  --font-sans: "Times New Roman", Times, serif;
+  --font-serif: "Times New Roman", Times, serif;
+  --font-display: "Times New Roman", Times, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   html {
     color-scheme: light;
+    scroll-padding-top: 2rem;
   }
 
   body {
-    @apply bg-paper font-sans text-ink;
-    font-feature-settings: "ss01", "cv11";
+    @apply bg-paper font-serif text-ink;
+    font-feature-settings: "kern", "liga";
     text-rendering: optimizeLegibility;
   }
 
   h1,
-  h2,
+  h2 {
+    @apply font-display font-normal text-balance;
+  }
+
   h3 {
-    @apply font-serif font-normal tracking-tight text-balance;
+    @apply font-serif font-normal text-balance;
   }
 
   a {
-    @apply underline decoration-rule-strong decoration-1 underline-offset-4 transition-colors;
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
   }
 
-  a:hover {
-    @apply decoration-ink;
+  a:visited {
+    color: var(--color-visited);
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration-thickness: 2px;
   }
 
   :focus-visible {
-    @apply rounded-sm outline-2 outline-offset-2 outline-accent;
+    @apply outline-1 outline-offset-2 outline-ink;
   }
 
   ::selection {
-    @apply bg-accent/15;
+    @apply bg-surface;
   }
 }
 
-@utility prose-editorial {
-  max-width: 65ch;
-  line-height: 1.7;
-
-  & > * + * {
-    margin-top: 1.25em;
-  }
+/* Reading measure for running prose: about 70 characters, fixed so the
+   layout does not depend on the typeface's figure width. */
+@utility measure {
+  max-width: 43.5rem;
 }
 
+/* Small label: an italic run-in, as in a printed paper. No capitals or tracking. */
 @utility eyebrow {
-  @apply font-mono text-xs tracking-[0.12em] text-ink-faint uppercase;
+  @apply font-serif text-[0.95rem] text-ink-faint italic;
+}
+
+/* Tabular lining figures for data and dates. */
+@utility figures {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Print: clean paper output (used by /cv). */
@@ -76,8 +98,6 @@
 
   body {
     background: white;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
 
   a {

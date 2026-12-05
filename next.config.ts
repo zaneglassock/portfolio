@@ -11,9 +11,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Holding page: every other address goes to the front page until the new site launches.
+  // Holding site: the front page and two interactives (with their study endpoints).
+  // Every other address goes to the front page until the new site launches.
   async redirects() {
-    return [{ source: "/:path((?!_next|favicon\\.ico).+)", destination: "/", permanent: false }];
+    return [
+      {
+        source: "/:path((?!_next/|favicon\\.ico$|lab/(?:phone|subway)$|api/lab/(?:phone|subway)$).+)",
+        destination: "/",
+        permanent: false,
+      },
+    ];
   },
 };
 
