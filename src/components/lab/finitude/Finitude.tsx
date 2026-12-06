@@ -23,18 +23,19 @@ const COUNT_FULL = 7;
 const WORDS_AT = 2.2;
 /** No visit ends before this age. */
 const YOUNGEST = 45;
-/** After the opening is typed: hold, then fade (ms). */
-const WORDS_HOLD = 8000;
+/** The words start to fade at 28.5 s, over 2 s. */
+const WORDS_OUT = 28.5;
 const WORDS_FADE = 2000;
 
 /** The opening is typed slowly and nearly evenly, each beat varying a little, with short stops at sentence ends (about 19 s). */
-const OPENING_TYPE: Typing = { beat: () => 60 * (0.8 + Math.random() * 0.4), stop: { ".": 200, "!": 200, "?": 200, ",": 90 }, linger: 500 };
+const OPENING_TYPE: Typing = { beat: () => 60 * (0.8 + Math.random() * 0.4), stop: { ".": 200, "!": 200, "?": 200, ",": 90 }, linger: 250, para: 500 };
 /** The ending keeps the book's human rhythm, a little slower, and lingers at each line's end (about 14 s). */
 const ENDING_TYPE: Typing = { beat: (ch, next) => rhythm(ch, next, 0.58, Math.random()), linger: 400 };
 
 /** Zane's words. */
+/** Zane's words, one sentence to a line; a blank line between the two paragraphs. */
 const OPENING =
-  "Every second is 1 year. At some point, this page will go dark. You will never be able to visit again. No one knows how many seconds you have.\nSure, this is all you get, but there's nothing outside of what you are given! You have life here. What will you do with it?";
+  "Every second is 1 year.\nAt some point, this page will go dark.\nYou will never be able to visit again.\nNo one knows how many seconds you have.\n\nSure, this is all you get, but there's nothing outside of what you are given!\nYou have life here.\nWhat will you do with it?";
 
 /** Zane's words. */
 const ENDING = "That's it.\nThere's no second visit.\nBut you were! And you are.\nThat you cannot come back is not a limit.\nIt is what makes your primary experience everything.";
@@ -44,12 +45,34 @@ type Phase = "life" | "end" | "visited";
 const smooth = (x: number) => x * x * (3 - 2 * x);
 const mix = (a: number, b: number, k: number) => Math.round(a + (b - a) * k);
 
-/** The square: about three-quarters of the screen's shorter side, room left below for the count. */
-function square() {
+/**
+ * The frame. On an upright phone, a tall rectangle: 90% of the width, and the
+ * height down to just above the count. Elsewhere a square, 80% of the shorter
+ * side. Room is always left below for the count and the note.
+ */
+function frame() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const side = Math.round(Math.min(Math.min(w, h) * 0.75, h - 110, w - 32));
-  return { side, cx: w / 2, cy: h / 2 - 22 };
+  if (w < 640 && h > w) {
+    const fw = Math.round(w * 0.9);
+    const top = Math.round((w - fw) / 2);
+    const fh = h - top - 84;
+    return { fw, fh, cx: w / 2, cy: top + fh / 2 };
+  }
+  const side = Math.round(Math.min(Math.min(w, h) * 0.8, h - 110));
+  return { fw: side, fh: side, cx: w / 2, cy: h / 2 - 22 };
+}
+
+/** Shrinks the words' type until they fit inside the frame (only when the frame's size changes). */
+function fitWords(box: HTMLElement, key: string) {
+  if (box.dataset.fit === key) return;
+  box.dataset.fit = key;
+  box.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(box).fontSize);
+  while (box.scrollHeight > box.clientHeight + 1 && size > 11) {
+    size -= 0.5;
+    box.style.fontSize = `${size}px`;
+  }
 }
 
 /**
@@ -57,7 +80,7 @@ function square() {
  * pause after punctuation that ends a phrase, and `linger` holds the cursor at
  * the end of a line before it moves down.
  */
-type Typing = { beat: (ch: string, next: string | undefined) => number; stop?: Record<string, number>; linger: number };
+type Typing = { beat: (ch: string, next: string | undefined) => number; stop?: Record<string, number>; linger: number; para?: number };
 
 /**
  * The square as it was when the time ran out, as a PNG (at most 1000 px a
@@ -65,16 +88,17 @@ type Typing = { beat: (ch: string, next: string | undefined) => number; stop?: R
  */
 function keep(c: HTMLCanvasElement | null, age: number, strokes: number) {
   if (!c) return;
-  const { side, cx, cy } = square();
+  const { fw, fh, cx, cy } = frame();
   const r = c.width / window.innerWidth;
-  const size = Math.min(Math.round(side * r), 1000);
+  const scale = Math.min(r, 1000 / Math.max(fw, fh));
   const out = document.createElement("canvas");
-  out.width = out.height = size;
+  out.width = Math.round(fw * scale);
+  out.height = Math.round(fh * scale);
   const g = out.getContext("2d");
   if (!g) return;
   g.fillStyle = "rgb(245,245,245)";
-  g.fillRect(0, 0, size, size);
-  g.drawImage(c, (cx - side / 2) * r, (cy - side / 2) * r, side * r, side * r, 0, 0, size, size);
+  g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(c, (cx - fw / 2) * r, (cy - fh / 2) * r, fw * r, fh * r, 0, 0, out.width, out.height);
   fetch("/api/lab/finitude", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -101,13 +125,52 @@ function useTyped(text: string, go: boolean, how: Typing, speed = 1) {
       const next = text[i];
       let ms = how.beat(ch, next);
       if (how.stop?.[ch] && (!next || next === " " || next === "\n")) ms += how.stop[ch];
-      if (next === "\n") ms += how.linger;
+      if (next === "\n" && ch !== "\n") ms += text[i + 1] === "\n" ? (how.para ?? how.linger) : how.linger;
       id = window.setTimeout(step, ms / speed);
     };
     id = window.setTimeout(step, 0);
     return () => clearTimeout(id);
   }, [text, go, how, speed]);
-  return { shown: text.slice(0, n), done: n >= text.length };
+  return { n, shown: text.slice(0, n), done: n >= text.length };
+}
+
+/**
+ * The whole text laid out from the start, revealed letter by letter: lines sit
+ * in their final, balanced places and nothing shifts as it types.
+ */
+function Revealed({ text, n, typing }: { text: string; n: number; typing: boolean }) {
+  // Each line with where it starts in `text`, grouped by paragraph.
+  const paras: { line: string; start: number }[][] = [];
+  let start = 0;
+  for (const para of text.split("\n\n")) {
+    const group: { line: string; start: number }[] = [];
+    for (const line of para.split("\n")) {
+      group.push({ line, start });
+      start += line.length + 1; // the line and its line break
+    }
+    paras.push(group);
+    start += 1; // the blank line between paragraphs
+  }
+  const lines = paras.flat();
+  const at = lines.findLast((l) => l.start <= n) ?? lines[0];
+  return (
+    <div aria-hidden="true" className="space-y-5">
+      {paras.map((para, pi) => (
+        <p key={pi} className="space-y-1">
+          {para.map((l) => {
+            const k = Math.max(0, Math.min(l.line.length, n - l.start));
+            return (
+              <span key={l.start} className="block text-balance">
+                {l.line.slice(0, k)}
+                {l === at ? <span className={`ff-cursor ${typing ? "" : "ff-blink"}`} /> : null}
+                <span className="invisible">{l.line.slice(k)}</span>
+              </span>
+            );
+          })}
+        </p>
+      ))}
+    </div>
+  );
 }
 
 function Typed({ text, typing }: { text: string; typing: boolean }) {
@@ -133,6 +196,7 @@ export function Finitude() {
   const [years, setYears] = useState(0);
   const dot = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLParagraphElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
   const strokes = useRef(0);
@@ -141,12 +205,6 @@ export function Finitude() {
   const ending = useTyped(ENDING, endOn, ENDING_TYPE);
   const dark = phase === "end" || phase === "visited";
 
-  // Once the opening is typed, hold a moment, then let it fade.
-  useEffect(() => {
-    if (!opening.done || !wordsOn) return;
-    const id = window.setTimeout(() => setWordsGone(true), WORDS_HOLD / speed);
-    return () => clearTimeout(id);
-  }, [opening.done, wordsOn, speed]);
 
   // One visit: remembered by this browser only. Everything starts on the first frame.
   useEffect(() => {
@@ -161,23 +219,33 @@ export function Finitude() {
 
     const tick = (now: number) => {
       const t = ((now - t0) / 1000) * sp;
-      const { side, cx, cy } = square();
+      const { fw, fh, cx, cy } = frame();
       const el = dot.current;
       if (el) {
-        // A point that grows into a square: ink fading to paper, corners closing in.
+        // A point that grows into the frame: ink fading to paper, corners closing in.
         const k = smooth(Math.min(t / GROWN, 1));
-        const d = 6 + (side - 6) * k;
+        const dw = 6 + (fw - 6) * k;
+        const dh = 6 + (fh - 6) * k;
         const c = mix(17, 245, k);
-        el.style.width = el.style.height = `${d}px`;
-        el.style.left = `${cx - d / 2}px`;
-        el.style.top = `${cy - d / 2}px`;
-        el.style.borderRadius = `${(d / 2) * (1 - k) ** 2}px`;
+        el.style.width = `${dw}px`;
+        el.style.height = `${dh}px`;
+        el.style.left = `${cx - dw / 2}px`;
+        el.style.top = `${cy - dh / 2}px`;
+        el.style.borderRadius = `${(Math.min(dw, dh) / 2) * (1 - k) ** 2}px`;
         el.style.background = `rgb(${c},${c},${c})`;
         el.style.boxShadow = `0 0 0 1px rgba(17,17,17,${(0.22 * k ** 4).toFixed(3)})`;
       }
+      const box = words.current;
+      if (box) {
+        box.style.left = `${cx - fw / 2}px`;
+        box.style.top = `${cy - fh / 2}px`;
+        box.style.width = `${fw}px`;
+        box.style.height = `${fh}px`;
+        if (box.childElementCount > 1) fitWords(box, `${fw}x${fh}`); // once the words are in (the screen-reader copy is always there)
+      }
       const c = count.current;
       if (c) {
-        c.style.top = `${cy + side / 2 + 18}px`;
+        c.style.top = `${cy + fh / 2 + 18}px`;
         c.style.opacity = String(Math.max(0, Math.min(1, (t - COUNT_FROM) / (COUNT_FULL - COUNT_FROM))));
       }
       const y = Math.floor(t);
@@ -186,6 +254,7 @@ export function Finitude() {
         started = true;
         setWordsOn(true);
       }
+      if (t >= WORDS_OUT) setWordsGone(true);
       if (t >= end) {
         keep(canvas.current, end, strokes.current);
         setPhase("end");
@@ -217,25 +286,30 @@ export function Finitude() {
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
+    // Resizing a canvas clears it, so what was drawn is copied across.
     const fit = () => {
       const r = window.devicePixelRatio || 1;
+      const old = c.width && c.height ? Object.assign(document.createElement("canvas"), { width: c.width, height: c.height }) : null;
+      old?.getContext("2d")?.drawImage(c, 0, 0);
       c.width = window.innerWidth * r;
       c.height = window.innerHeight * r;
-      c.getContext("2d")?.scale(r, r);
+      const g = c.getContext("2d");
+      if (old) g?.drawImage(old, 0, 0);
+      g?.scale(r, r);
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [live]);
 
-  // Marks, only inside the square.
+  // Marks, only inside the frame.
   const mark = (e: React.PointerEvent) => {
     if (phase !== "life" || !e.buttons) return;
     const g = canvas.current?.getContext("2d");
     if (!g) return;
-    const { side, cx, cy } = square();
+    const { fw, fh, cx, cy } = frame();
     const p = { x: e.clientX, y: e.clientY };
-    if (Math.abs(p.x - cx) > side / 2 - 1 || Math.abs(p.y - cy) > side / 2 - 1) {
+    if (Math.abs(p.x - cx) > fw / 2 - 1 || Math.abs(p.y - cy) > fh / 2 - 1) {
       last.current = null;
       return;
     }
@@ -274,8 +348,8 @@ export function Finitude() {
             onPointerMove={mark}
             onPointerUp={() => (last.current = null)}
           />
-          <div className={`pointer-events-none absolute inset-x-0 top-1/2 mx-auto max-w-[34rem] -translate-y-[calc(50%+22px)] px-12 text-center text-lg leading-relaxed transition-opacity sm:text-xl ${wordsGone ? "opacity-0" : "opacity-100"}`} style={{ transitionDuration: `${WORDS_FADE}ms` }}>
-            {wordsOn ? <Typed text={opening.shown} typing={!opening.done} /> : null}
+          <div ref={words} className={`pointer-events-none absolute flex items-center justify-center px-[4%] py-[6%] text-center text-[17px] leading-snug transition-opacity sm:px-[7%] sm:text-2xl sm:leading-relaxed ${wordsGone ? "opacity-0" : "opacity-100"}`} style={{ transitionDuration: `${WORDS_FADE}ms` }}>
+            {wordsOn ? <Revealed text={OPENING} n={opening.n} typing={!opening.done} /> : null}
             <p className="sr-only" aria-live="polite">
               {opening.done ? OPENING : ""}
             </p>
