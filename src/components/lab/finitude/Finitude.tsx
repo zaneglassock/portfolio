@@ -16,7 +16,8 @@ import { rhythm } from "@/lib/lab/typing";
  * ?speed=4 runs four times faster.
  */
 
-const KEY = "finitude-and-form:visited";
+/** Renaming this key gives every browser one more visit (reset Dec 6, 2026). */
+const KEY = "finitude-and-form:visited:2";
 const GROWN = 1.5;
 const COUNT_FROM = 5;
 const COUNT_FULL = 7;
