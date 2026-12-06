@@ -1,13 +1,10 @@
 import Link from "next/link";
 
-const interactives = [
-  { href: "/lab/phone", title: "Tech-Brained", line: "An app with everything turned on, taken apart one piece at a time." },
-  {
-    href: "/lab/subway",
-    title: "Status Update",
-    line: "Meet the same person six ways, from a like to the seat across from them on the train.",
-  },
-] as const;
+const interactives: { href: string; title: string; line?: string }[] = [
+  { href: "/lab/phone", title: "Tech-Brained", line: "Apps are wired to re-wire us—take it apart, one piece at a time." },
+  { href: "/lab/subway", title: "Status Update", line: "What are people truly feeling? Try to read behind the screen." },
+  { href: "/lab/finitude", title: "Finitude and Form" },
+];
 
 export default function Home() {
   return (
@@ -24,7 +21,8 @@ export default function Home() {
         <ul className="mt-3 space-y-3 text-lg">
           {interactives.map((i) => (
             <li key={i.href}>
-              <Link href={i.href}>{i.title}</Link>. {i.line}
+              <Link href={i.href}>{i.title}</Link>
+              {i.line ? `. ${i.line}` : null}
             </li>
           ))}
         </ul>
