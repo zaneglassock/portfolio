@@ -293,10 +293,11 @@ function Train({ s, onDone }: { s: Stranger; onDone: () => void }) {
       </p>
       <svg viewBox="0 0 400 240" className="ink block w-full max-w-xl" aria-hidden="true">
         <g className="sway">
+          <Car />
+          {/* After the car, so the lights stream past over its dark windows */}
           {[30, 150, 270].map((x) => (
             <TunnelLights key={x} x={x} id={`tl-${x}`} />
           ))}
-          <Car />
           <Riders />
           <g transform="translate(200 172)">
             <Person figure={s.figure} face={moment.face} />
