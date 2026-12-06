@@ -284,7 +284,7 @@ export function Finitude() {
             {unit(years, "second")} | {unit(years, "year")}
           </p>
           {/* Visitors are told their marks are kept. */}
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-ink-faint">What you leave in the square is saved anonymously.</p>
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-ink-faint">Saved, anonymously.</p>
         </>
       ) : null}
 
