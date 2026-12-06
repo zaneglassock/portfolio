@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const interactives: { href: string; title: string; line?: string }[] = [
-  { href: "/lab/phone", title: "Tech-Brained", line: "Apps are wired to re-wire us—take it apart, one piece at a time." },
+  { href: "/lab/phone", title: "Tech-Brained", line: "Apps are wired to re-wire us. Take it apart, one piece at a time." },
   { href: "/lab/subway", title: "Status Update", line: "What are people truly feeling? Try to read behind the screen." },
   { href: "/lab/finitude", title: "Finitude and Form" },
 ];
@@ -22,7 +22,11 @@ export default function Home() {
           {interactives.map((i) => (
             <li key={i.href}>
               <Link href={i.href}>{i.title}</Link>
-              {i.line ? `. ${i.line}` : null}
+              {i.line ? (
+                <>
+                  .<span className="ml-3">{i.line}</span>
+                </>
+              ) : null}
             </li>
           ))}
         </ul>
