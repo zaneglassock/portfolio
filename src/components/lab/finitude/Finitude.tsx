@@ -27,8 +27,8 @@ const YOUNGEST = 45;
 const WORDS_OUT = 24;
 const WORDS_FADE = 2000;
 
-/** The opening is typed slowly and nearly evenly, each beat varying a little, with short stops at sentence ends (about 19 s). */
-const OPENING_TYPE: Typing = { beat: () => 56 * (0.8 + Math.random() * 0.4), stop: { ".": 200, "!": 200, "?": 200, ",": 90 }, linger: 250, para: 500 };
+/** Words type at an even beat; the variation is in the pauses after a comma or a sentence (a random length within each range, ms). */
+const OPENING_TYPE: Typing = { beat: () => 56, stop: { ".": [80, 340], "!": [80, 340], "?": [80, 340], ",": [30, 170] }, linger: 250, para: 500 };
 /** The ending keeps the book's human rhythm, a little slower, and lingers at each line's end (about 14 s). */
 const ENDING_TYPE: Typing = { beat: (ch, next) => rhythm(ch, next, 0.58, Math.random()), linger: 400 };
 
@@ -80,7 +80,7 @@ function fitWords(box: HTMLElement, key: string) {
  * pause after punctuation that ends a phrase, and `linger` holds the cursor at
  * the end of a line before it moves down.
  */
-type Typing = { beat: (ch: string, next: string | undefined) => number; stop?: Record<string, number>; linger: number; para?: number };
+type Typing = { beat: (ch: string, next: string | undefined) => number; stop?: Record<string, [number, number]>; linger: number; para?: number };
 
 /**
  * The square as it was when the time ran out, as a PNG (at most 1000 px a
@@ -124,7 +124,8 @@ function useTyped(text: string, go: boolean, how: Typing, speed = 1) {
       const ch = text[i - 1];
       const next = text[i];
       let ms = how.beat(ch, next);
-      if (how.stop?.[ch] && (!next || next === " " || next === "\n")) ms += how.stop[ch];
+      const stop = how.stop?.[ch];
+      if (stop && (!next || next === " " || next === "\n")) ms += stop[0] + Math.random() * (stop[1] - stop[0]);
       if (next === "\n" && ch !== "\n") ms += text[i + 1] === "\n" ? (how.para ?? how.linger) : how.linger;
       id = window.setTimeout(step, ms / speed);
     };
