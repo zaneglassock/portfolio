@@ -283,8 +283,8 @@ export function Finitude() {
           <p ref={count} aria-hidden="true" className="absolute inset-x-0 text-center text-sm text-ink-faint tabular-nums" style={{ opacity: 0 }}>
             {unit(years, "second")} | {unit(years, "year")}
           </p>
-          {/* Draft wording: visitors are told their marks are kept. */}
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-ink-faint">What you leave in the square is saved and sent to Zane.</p>
+          {/* Visitors are told their marks are kept. */}
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-ink-faint">What you leave in the square is saved anonymously.</p>
         </>
       ) : null}
 
