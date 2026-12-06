@@ -3,7 +3,7 @@ import Link from "next/link";
 const interactives: { href: string; title: string; line?: string }[] = [
   { href: "/lab/phone", title: "Tech-Brained", line: "Apps are wired to re-wire us. Take it apart, one piece at a time." },
   { href: "/lab/subway", title: "Status Update", line: "What are people truly feeling? Try to read behind the screen." },
-  { href: "/lab/finitude", title: "Finitude and Form", line: "What do we make when we don't know when it ends? You get one try." },
+  { href: "/lab/finitude", title: "Finitude and Form", line: "What do we make when we don't know when it ends?" },
 ];
 
 export default function Home() {
