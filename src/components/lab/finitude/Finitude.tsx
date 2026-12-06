@@ -23,12 +23,12 @@ const COUNT_FULL = 7;
 const WORDS_AT = 2.2;
 /** No visit ends before this age. */
 const YOUNGEST = 45;
-/** The words start to fade at 28.5 s, over 2 s. */
-const WORDS_OUT = 28.5;
+/** The words start to fade at 24 s, over 2 s. */
+const WORDS_OUT = 24;
 const WORDS_FADE = 2000;
 
 /** The opening is typed slowly and nearly evenly, each beat varying a little, with short stops at sentence ends (about 19 s). */
-const OPENING_TYPE: Typing = { beat: () => 60 * (0.8 + Math.random() * 0.4), stop: { ".": 200, "!": 200, "?": 200, ",": 90 }, linger: 250, para: 500 };
+const OPENING_TYPE: Typing = { beat: () => 56 * (0.8 + Math.random() * 0.4), stop: { ".": 200, "!": 200, "?": 200, ",": 90 }, linger: 250, para: 500 };
 /** The ending keeps the book's human rhythm, a little slower, and lingers at each line's end (about 14 s). */
 const ENDING_TYPE: Typing = { beat: (ch, next) => rhythm(ch, next, 0.58, Math.random()), linger: 400 };
 
@@ -47,7 +47,7 @@ const mix = (a: number, b: number, k: number) => Math.round(a + (b - a) * k);
 
 /**
  * The frame. On an upright phone, a tall rectangle: 90% of the width, and the
- * height down to just above the count. Elsewhere a square, 80% of the shorter
+ * height down to just above the count. Elsewhere a square, 85% of the shorter
  * side. Room is always left below for the count and the note.
  */
 function frame() {
@@ -59,7 +59,7 @@ function frame() {
     const fh = h - top - 84;
     return { fw, fh, cx: w / 2, cy: top + fh / 2 };
   }
-  const side = Math.round(Math.min(Math.min(w, h) * 0.8, h - 110));
+  const side = Math.round(Math.min(Math.min(w, h) * 0.85, h - 110));
   return { fw: side, fh: side, cx: w / 2, cy: h / 2 - 22 };
 }
 
