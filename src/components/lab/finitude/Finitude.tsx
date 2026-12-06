@@ -27,6 +27,8 @@ const YOUNGEST = 45;
 /** The words start to fade at 24 s, over 2 s. */
 const WORDS_OUT = 24;
 const WORDS_FADE = 2000;
+/** The visit counts only from here; anyone who leaves sooner may come back. */
+const LOCK_AT = 25;
 
 /** Words type at an even beat; the variation is in the pauses after a comma or a sentence (a random length within each range, ms). */
 const OPENING_TYPE: Typing = { beat: () => 56, stop: { ".": [80, 340], "!": [80, 340], "?": [80, 340], ",": [30, 170] }, linger: 250, para: 500 };
@@ -208,7 +210,7 @@ export function Finitude() {
   const dark = phase === "end" || phase === "visited";
 
 
-  // One visit: remembered by this browser only. Everything starts on the first frame.
+  // One visit, counted from LOCK_AT and remembered by this browser only. Everything starts on the first frame.
   useEffect(() => {
     const dev = process.env.NODE_ENV !== "production";
     const q = new URLSearchParams(window.location.search);
@@ -218,6 +220,7 @@ export function Finitude() {
     let end = 0;
     let shownYears = -1;
     let started = false;
+    let locked = false;
 
     const tick = (now: number) => {
       const t = ((now - t0) / 1000) * sp;
@@ -257,6 +260,10 @@ export function Finitude() {
         setWordsOn(true);
       }
       if (t >= WORDS_OUT) setWordsGone(true);
+      if (!locked && t >= LOCK_AT) {
+        locked = true;
+        localStorage.setItem(KEY, new Date().toISOString().slice(0, 10));
+      }
       if (t >= end) {
         keep(canvas.current, end, strokes.current);
         setPhase("end");
@@ -273,7 +280,6 @@ export function Finitude() {
         window.setTimeout(() => setEndOn(true), 500);
         return;
       }
-      localStorage.setItem(KEY, new Date().toISOString().slice(0, 10));
       end = dev && q.get("end") ? Number(q.get("end")) : drawLifespan(Math.random, YOUNGEST);
       t0 = now;
       setSpeed(sp);
