@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/:path((?!_next/|favicon\\.ico$|lab/(?:phone|subway)$|api/lab/(?:phone|subway)$).+)",
+        source: "/:path((?!_next/|favicon\\.ico$|lab/(?:phone|subway|finitude)$|api/lab/(?:phone|subway|finitude)$).+)",
         destination: "/",
         permanent: false,
       },
